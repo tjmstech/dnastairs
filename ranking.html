@@ -321,8 +321,8 @@ function replayDNA(L){
   // 리듬
   const iv=[],ivTurn=[],ivStr=[];for(let k=1;k<T.length;k++){const d=T[k]-T[k-1];if(d>1.5)continue;iv.push(d);(bits[k]?ivTurn:ivStr).push(d);}
   const avg=a=>a.length?a.reduce((p,c)=>p+c,0)/a.length:0,sd=a=>{const m=avg(a);return Math.sqrt(avg(a.map(x=>(x-m)**2)));};
-  const speed=[];for(let k=25;k<T.length;k+=25){const d=T[k]-T[k-25];speed.push(d>0?25/d:0);}
-  return {ok:!issues.length,issues,score,dodges,luckys,minE,avg:avg(iv),sd:sd(iv),min:iv.length?Math.min(...iv):0,fast:iv.filter(x=>x<.06).length,n:iv.length,turnAvg:avg(ivTurn),strAvg:avg(ivStr),speed};
+  const step=Math.max(25,Math.ceil(T.length/120/25)*25),speed=[];for(let k=step;k<T.length;k+=step){const d=T[k]-T[k-step];speed.push(d>0?step/d:0);}   // 막대는 많아도 120개 정도 (긴 판도 그래프가 보이게)
+  return {ok:!issues.length,issues,score,dodges,luckys,minE,avg:avg(iv),sd:sd(iv),min:iv.length?Math.min(...iv):0,fast:iv.filter(x=>Math.round(x*100)<6).length,step,n:iv.length,turnAvg:avg(ivTurn),strAvg:avg(ivStr),speed};
 }
 async function openVerify(r){
   const P=$('vf');P.style.display='flex';$('vfT').textContent=`${r.id}${r.name} · 입력 기록 검증`;const B=$('vfB');B.innerHTML='<div class="vfn">기록을 불러오는 중…</div>';
@@ -342,7 +342,7 @@ async function openVerify(r){
         (z.dodges?` · 늑대의 민첩함 ${z.dodges}번${z.luckys?` (LUCKY ${z.luckys})`:''}`:'')+
         (autoSus(z)?`<div class="susline">⚠ 자동 입력 의심: 입력 ${z.n}번이 기계처럼 일정해요 (들쭉날쭉 ${z.sd.toFixed(3)}초 · 0.06초 미만 0번)</div>`:'')+
         `<div class="vt">입력 간격 평균 ${z.avg.toFixed(3)}초 · 들쭉날쭉 ${z.sd.toFixed(3)}초 · 가장 짧게 ${z.min.toFixed(3)}초 · 0.06초 미만 ${z.fast}번<br>방향 전환 입력 평균 ${z.turnAvg.toFixed(3)}초 / 직진 입력 평균 ${z.strAvg.toFixed(3)}초`+
-        `<div class="spd">${z.speed.map(v=>`<i style="height:${Math.round(v/mx*100)}%" title="${v.toFixed(1)}쌍/초"></i>`).join('')}</div><div class="spl">25쌍마다 속도 (쌍/초) · 왼쪽이 시작</div></div>`;};
+        `<div class="spd">${z.speed.map(v=>`<i style="height:${Math.round(v/mx*100)}%" title="${v.toFixed(1)}쌍/초"></i>`).join('')}</div><div class="spl">${z.step}쌍마다 속도 (쌍/초) · 왼쪽이 시작</div></div>`;};
     row.querySelector('.vh').appendChild(b);B.appendChild(row);
   }
 }
