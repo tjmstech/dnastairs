@@ -26,6 +26,10 @@ select.tab{appearance:none;-webkit-appearance:none}
 .board{background:#141a44;border:4px solid #fff;box-shadow:0 0 0 4px #0b0f2a,8px 8px 0 4px rgba(0,0,0,.35);padding:8px}
 .row{display:grid;grid-template-columns:32px 44px minmax(0,1fr) auto;gap:6px;align-items:center;background:#1c2358;border:3px solid #0b0f2a;box-shadow:inset -3px -3px 0 #141a44,inset 3px 3px 0 #2e3780;padding:5px 10px 5px 6px;margin:5px 0}
 .row.me{outline:3px solid #ffcf4a;outline-offset:-1px}
+.row.banned{opacity:.55;filter:grayscale(.7)}
+.sus{display:inline-block;font-size:11px;padding:1px 6px;margin-left:4px;background:#ff5a6e;color:#fff;border:2px solid #0b0f2a;vertical-align:middle}
+.bant{display:inline-block;font-size:11px;padding:1px 6px;margin-left:4px;background:#8a94c8;color:#0b0f2a;border:2px solid #0b0f2a;vertical-align:middle}
+.susline{color:#ff8b96;font-weight:700;margin-top:4px}
 .rk{text-align:center;font-family:'Press Start 2P',monospace;font-size:12px;color:#a9b0e0}
 .medal{position:relative;display:block;width:30px;height:38px;margin:-4px auto -2px}
 .medal svg{width:30px;height:38px;display:block;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.35))}
@@ -39,7 +43,7 @@ select.tab{appearance:none;-webkit-appearance:none}
 .ic{width:44px;height:40px;display:block;image-rendering:pixelated}
 .nm{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sub{font-size:13px;color:#a9b0e0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sub .clk{width:11px;height:11px;vertical-align:-1px;margin-right:4px}.sub .tm{font-family:'Press Start 2P',monospace;font-size:9px;color:#cfd3f0}
+.sub .clk{width:11px;height:11px;vertical-align:1px;margin-right:4px}.sub .tm{font-family:'Press Start 2P',monospace;font-size:9px;color:#cfd3f0}
 .sc{text-align:right;white-space:nowrap}
 .sc{min-width:84px}
 .sc b{font-family:'Press Start 2P',monospace;font-weight:400;font-size:13px;color:#ffcf4a;letter-spacing:-1px}
@@ -105,8 +109,11 @@ select.tab{appearance:none;-webkit-appearance:none}
       <div style="margin-top:4px;line-height:1.6">
         <b>저장</b>: 랭킹 기록(쌍)과 시간을 직접 고쳐요. 시간은 분:초(예: 4:01)로 적고, 비워 두고 저장하면 시간 표시가 지워져요. 기록을 0으로 저장하면 랭킹에서 빠지고 해금은 그대로예요.<br>
         <b>비번 초기화</b>: 오델로와 같은 계정이라 두 게임 비밀번호가 함께 초기화돼요. 기록은 그대로예요.<br>
-        <b>삭제</b>: 이 학생의 DNA 계단 기록과 해금을 모두 지워요(되돌릴 수 없어요).
+        <b>삭제</b>: 이 학생의 DNA 계단 기록과 해금을 모두 지워요(되돌릴 수 없어요).<br>
+        <b>일시정지</b>: 이 학생은 DNA 계단에 로그인·기록 저장을 못 하고, 공개 랭킹에서 빠져요. 기록과 해금은 그대로라 <b>정지 해제</b>를 누르면 돌아와요(오델로에는 영향 없음).<br>
+        <b>자동 입력 검사</b>: 모든 학생의 입력 기록을 다시 따라가서, 입력이 500번 넘는 판인데 들쭉날쭉이 0.02초보다 작고 0.06초보다 빠른 입력이 한 번도 없으면 <span class="sus">자동 입력 의심</span>을 붙여요.
       </div>
+      <button class="b" id="susBtn" style="margin-top:8px">자동 입력 검사</button> <span id="susMsg" style="font-size:13px"></span><br>
       <button class="b gray" id="logoutBtn" style="margin-top:8px">관리자 모드 끄기</button>
       <div class="err" id="admErr"></div>
       <details class="roster" id="gateBox">
@@ -195,13 +202,16 @@ function medal(rank){
 }
 const CLK='<svg class="clk" viewBox="0 0 11 11" shape-rendering="crispEdges"><path fill="#0b0f2a" d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM1 3h1v1h-1zM9 3h1v1h-1zM0 4h1v1h-1zM5 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM10 5h1v1h-1zM0 6h1v1h-1zM5 6h1v1h-1zM10 6h1v1h-1zM0 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM10 8h1v1h-1zM1 9h1v1h-1zM9 9h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1z"/><path fill="#ffcf4a" d="M5 1h1v1h-1z"/><path fill="#cfd3f0" d="M2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1z"/></svg>';
 function fmtT(t){if(t==null||!(t>=0))return '';t=Math.round(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');}
-let data={},cls='',token=null,admin=false;
+let data={},cls='',token=null,admin=false,BAN={},SUS={};
+async function loadBan(){try{BAN=(await (await fetch(DB+'/dna/ban.json')).json())||{};}catch(e){BAN={};}render();}
+/* 자동 입력 의심: 사람 손은 아무리 고르게 눌러도 간격이 흔들리고(들쭉날쭉 보통 0.03~0.04초), 가끔 아주 빠르게 몰아 누르는 순간이 생겨요 */
+const autoSus=z=>z.n>500&&z.sd<0.02&&z.fast===0;
 let myId=null;try{myId=(JSON.parse(localStorage.getItem('voAuth')||'null')||{}).id||null;}catch(e){}
 
 function render(){
   if(document.activeElement&&document.activeElement.tagName==='INPUT'&&$('list').contains(document.activeElement))return;
   const all=Object.keys(data).map(id=>Object.assign({id},data[id])).filter(r=>r&&/^\d{5}$/.test(r.id));
-  const ranked=all.filter(r=>(r.best||0)>0).sort((a,b)=>b.best-a.best||(a.at||0)-(b.at||0));
+  const ranked=all.filter(r=>(r.best||0)>0&&!BAN[r.id]).sort((a,b)=>b.best-a.best||(a.at||0)-(b.at||0));
   ranked.forEach((r,i)=>{r.rank=i&&ranked[i-1].best===r.best?ranked[i-1].rank:i+1;});
   $('cnt').textContent=`등록 ${ranked.length}명`;
   const classes=[...new Set(all.map(r=>r.id.slice(0,3)))].sort(),sel=$('tCls');
@@ -213,10 +223,10 @@ function render(){
   if(!view.length){L.appendChild(el('div','empty',DB?'아직 등록된 기록이 없어요. 첫 번째로 올라가 보세요!':'config.js에 Firebase 주소가 없어요.'));return;}
   view.forEach((r,i)=>{
     const rk=(r.best||0)>0?r.rank:null,crk=cls&&rk?ranked.filter(x=>x.id.startsWith(cls)).findIndex(x=>x.id===r.id)+1:rk;
-    const row=el('div','row'+(crk&&crk<=3?' r'+crk:'')+(r.id===myId?' me':''));
+    const row=el('div','row'+(crk&&crk<=3?' r'+crk:'')+(r.id===myId?' me':'')+(BAN[r.id]?' banned':''));
     const rkEl=el('div','rk');if(crk&&crk<=3)rkEl.innerHTML=medal(crk);else rkEl.textContent=crk?String(crk):'-';row.appendChild(rkEl);
     row.appendChild(icon(showChar(r)));
-    const mid=el('div');mid.appendChild(el('div','nm',r.id+r.name));
+    const mid=el('div');const nmEl=el('div','nm',r.id+r.name);if(admin&&BAN[r.id])nmEl.insertAdjacentHTML('beforeend','<span class="bant">일시정지</span>');if(admin&&SUS[r.id])nmEl.insertAdjacentHTML('beforeend',`<span class="sus" title="${SUS[r.id]}">자동 입력 의심</span>`);mid.appendChild(nmEl);
     const subT=[rk&&r.pt!=null?`${CLK}<span class="tm">${fmtT(r.pt)}</span>`:'',cls&&rk?`전교 ${rk}위`:'',admin?(rk?'':'랭킹 미등록 · ')+`내 최고 ${r.top||0} · ${r.plays||0}판`:''].filter(Boolean).join(' · ');
     if(subT){const sb=el('div','sub');sb.innerHTML=subT;mid.appendChild(sb);}row.appendChild(mid);
     const sc=el('div','sc');sc.innerHTML=`<b>${r.best||0}</b><small>쌍</small>`;row.appendChild(sc);
@@ -238,7 +248,8 @@ function tools(r){
       call('PATCH','/vo/players/'+r.id,{uid:'',gen:(v.gen||0)+1,cur:null});admErr('');}catch(e){admErr('인터넷 연결을 확인해 주세요.');}});
   const del=el('button','b red','삭제');del.onclick=()=>arm(del,'한 번 더 누르면 삭제',()=>call('DELETE','/dna/players/'+r.id));
   const vf=el('button','b','검증');vf.onclick=()=>openVerify(r);
-  const lb=el('span','','랭킹 기록');const lt=el('span','','시간');t.append(lb,inp,lt,tin,sv,rs,vf,del);return t;
+  const bn=el('button','b '+(BAN[r.id]?'yel':'gray'),BAN[r.id]?'정지 해제':'일시정지');bn.onclick=()=>arm(bn,BAN[r.id]?'정말 해제?':'정말 정지?',async()=>{const on=!BAN[r.id];await call(on?'PUT':'DELETE','/dna/ban/'+r.id,on?{t:{'.sv':'timestamp'}}:undefined);await loadBan();});
+  const lb=el('span','','랭킹 기록');const lt=el('span','','시간');t.append(lb,inp,lt,tin,sv,rs,vf,bn,del);return t;
 }
 function arm(b,txt,fn){if(b.dataset.arm){delete b.dataset.arm;fn();}else{const o=b.textContent;b.dataset.arm=1;b.textContent=txt;setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent=o;}},3000);}}
 function admErr(t){$('admErr').textContent=t||'';}
@@ -276,7 +287,7 @@ $('loginBtn').onclick=async()=>{
 };
 $('pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click();});
 $('logoutBtn').onclick=()=>{token=null;admin=false;$('adminBar').style.display='none';$('admBtn').style.display='inline-flex';document.body.classList.remove('admin');render();};
-connect();
+connect();loadBan();
 $('vfX').onclick=()=>{$('vf').style.display='none';};
 
 /* ---- 입력 기록 검증 (관리자) ----
@@ -329,12 +340,24 @@ async function openVerify(r){
       const mx=Math.max(1,...z.speed);
       out.innerHTML=(z.ok?`<span class="okc">✔ 계단 ${z.score}칸 정상 · 에너지 정상 (가장 낮을 때 ${Math.round(z.minE*100)}%)</span>`:`<span class="bad">✘ ${z.issues.join(' / ')}</span>`)+
         (z.dodges?` · 늑대의 민첩함 ${z.dodges}번${z.luckys?` (LUCKY ${z.luckys})`:''}`:'')+
+        (autoSus(z)?`<div class="susline">⚠ 자동 입력 의심: 입력 ${z.n}번이 기계처럼 일정해요 (들쭉날쭉 ${z.sd.toFixed(3)}초 · 0.06초 미만 0번)</div>`:'')+
         `<div class="vt">입력 간격 평균 ${z.avg.toFixed(3)}초 · 들쭉날쭉 ${z.sd.toFixed(3)}초 · 가장 짧게 ${z.min.toFixed(3)}초 · 0.06초 미만 ${z.fast}번<br>방향 전환 입력 평균 ${z.turnAvg.toFixed(3)}초 / 직진 입력 평균 ${z.strAvg.toFixed(3)}초`+
         `<div class="spd">${z.speed.map(v=>`<i style="height:${Math.round(v/mx*100)}%" title="${v.toFixed(1)}쌍/초"></i>`).join('')}</div><div class="spl">25쌍마다 속도 (쌍/초) · 왼쪽이 시작</div></div>`;};
     row.querySelector('.vh').appendChild(b);B.appendChild(row);
   }
 }
 
+
+/* ---- 자동 입력 검사 (관리자): 모든 학생의 입력 기록을 다시 따라가요 ---- */
+$('susBtn').onclick=async()=>{
+  const B=$('susBtn'),M=$('susMsg');if(B.disabled)return;B.disabled=true;M.textContent='검사 중…';
+  try{const q=await fetch(DB+'/dna/logs.json?auth='+encodeURIComponent(token));if(!q.ok)throw new Error(q.status);const all=await q.json()||{};
+    SUS={};let n=0;for(const id of Object.keys(all)){const logs=all[id]||{};for(const k of Object.keys(logs)){const L=logs[k];if(!L||!L.g)continue;n++;const z=replayDNA(L);
+      if(autoSus(z)){const why=`${L.n}쌍 판 · 입력 ${z.n}번 · 들쭉날쭉 ${z.sd.toFixed(3)}초 · 0.06초 미만 0번`;if(!SUS[id])SUS[id]=why;}}}
+    const c=Object.keys(SUS).length;M.textContent=`기록 ${n}판을 검사했어요 · 의심 ${c}명`+(c?' (이름 옆 빨간 표시)':'');render();}
+  catch(e){M.textContent='검사하지 못했어요 ('+e.message+')';}
+  B.disabled=false;
+};
 
 /* ---- 반 입장 관리 (관리자) ---- */
 (function(){
