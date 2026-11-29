@@ -755,7 +755,7 @@ function profChar(){
 }
 async function loadRank(force){
   if(!ME||!ONLINE)return;if(!force&&Date.now()-rankAt<20000)return;rankAt=Date.now();
-  try{const all=await dbGet('/dna/players')||{},b=ME.dna.best||0;myRank=b>0?1+Object.values(all).filter(r=>r&&(r.best||0)>b).length:null;drawProfile();}catch(e){}
+  try{const all=await dbGet('/dna/players')||{},ban=await dbGet('/dna/ban').catch(()=>null)||{},b=ME.dna.best||0;myRank=b>0?1+Object.entries(all).filter(([id,r])=>r&&!ban[id]&&(r.best||0)>b).length:null;drawProfile();}catch(e){}   // 일시정지된 학생은 순위에서 빼요 (랭킹창과 같게)
 }
 function drawProfile(){
   const R=$('mRank'),S=$('mScore'),T=$('mTime');
