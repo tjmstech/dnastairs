@@ -134,7 +134,12 @@ h2{font-size:30px;margin:0 0 4px;font-weight:400;text-shadow:3px 3px 0 #0b0f2a}
 .unm{font-size:20px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .usc{margin-top:6px;font-size:13px;color:#a9b0e0}.usc b{font-family:'Press Start 2P',monospace;font-weight:400;font-size:19px;color:#ffcf4a;margin-right:3px}
 .usc.msg{font-size:13px;line-height:1.4}
-.usc .utm.in{display:inline-flex;margin:0 0 0 10px;vertical-align:2px}
+/* 나의 랭킹 기록 줄: 숫자·단위(쌍/초)·시계·시간의 아랫선을 맞춰요.
+   글꼴마다 글자가 기준선 위아래로 앉는 높이가 달라서, 실제로 불러온 글꼴로 잉크 아랫선을 재서 맞춰요 (alignUsc) */
+.usc:not(.msg){display:flex;align-items:baseline}
+.usc .un{position:relative;top:var(--unY,0px)}
+.usc .utm.in{display:inline-flex;align-items:baseline;margin:0 0 0 20px;position:relative;top:var(--tmY,0px)}
+.usc .utm.in .clk{top:var(--ckY,0px)}
 .utm{display:flex;align-items:center;gap:5px;margin-top:6px;font-family:'Press Start 2P',monospace;font-size:10px;color:#cfd3f0}.utm .clk{width:13px;height:13px;flex:none;position:relative;top:-2px}
 .links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 .links a,.links button{font:inherit;font-size:15px;color:#fff;background:#141a44;border:3px solid #0b0f2a;box-shadow:inset -3px -3px 0 #0e1336,inset 3px 3px 0 #2e3780;padding:5px 10px;text-decoration:none;cursor:pointer}
@@ -890,18 +895,27 @@ async function loadRank(force){
   if(!ME||!ONLINE)return;if(!force&&Date.now()-rankAt<20000)return;rankAt=Date.now();
   try{const all=await dbGet('/dna/players')||{},ban=await dbGet('/dna/ban').catch(()=>null)||{},b=ME.dna.best||0;myRank=b>0?1+Object.entries(all).filter(([id,r])=>r&&!ban[id]&&(r.best||0)>b).length:null;drawProfile();}catch(e){}   // 일시정지된 학생은 순위에서 빼요 (랭킹창과 같게)
 }
-function drawProfile(){
+let USCA=null;
+function alignUsc(){   /* 글자 잉크의 아랫선(기준선에서 얼마나 아래/위)을 재서 단위·시계·시간을 숫자 아랫선에 맞춰요 */
+  const S=$('mScore'),bE=S.querySelector('b'),uE=S.querySelector('.un');if(!bE||!uE)return;
+  const c=document.createElement('canvas').getContext('2d'),dsc=(el,txt)=>{const cs=getComputedStyle(el);c.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;return c.measureText(txt).actualBoundingBoxDescent||0;};
+  const dD=dsc(bE,'0123456789'),dU=dsc(uE,uE.textContent);S.style.setProperty('--unY',(dD-dU).toFixed(2)+'px');
+  const tE=S.querySelector('.utm.in span');if(tE){const dT=dsc(tE,'0123456789');S.style.setProperty('--tmY',(dD-dT).toFixed(2)+'px');S.style.setProperty('--ckY',dT.toFixed(2)+'px');}
+}
+try{document.fonts&&document.fonts.ready.then(()=>{if(typeof drawProfile==='function'&&$('mScore'))alignUsc();});document.fonts&&document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',()=>alignUsc());}catch(e){}
+function drawProfile(){drawProfile0();try{alignUsc();}catch(e){}}
+function drawProfile0(){
   const R=$('mRank'),S=$('mScore'),T=$('mTime');
   if(MODE==='ta'){   /* 뉴클레오솜 모드: 200쌍 완성 시간 */
     T.textContent='';$('mName').textContent=ME?ME.id+ME.rec.name:'미리보기';
-    if(!ME){R.className='urk none';R.textContent='미리보기';S.className='usc';S.innerHTML=taBest?`<b>${fmtS(taBest)}</b>초`:'<b>-</b>초';return;}
-    if(taBest>0){R.className='urk';R.textContent=taRank?`전교 ${taRank}위`:'전교 -위';S.className='usc';S.innerHTML=`<b>${fmtS(taBest)}</b>초`;}
+    if(!ME){R.className='urk none';R.textContent='미리보기';S.className='usc';S.innerHTML=taBest?`<b>${fmtS(taBest)}</b><span class="un">초</span>`:'<b>-</b><span class="un">초</span>';return;}
+    if(taBest>0){R.className='urk';R.textContent=taRank?`전교 ${taRank}위`:'전교 -위';S.className='usc';S.innerHTML=`<b>${fmtS(taBest)}</b><span class="un">초</span>`;}
     else{R.className='urk none';R.textContent='랭킹 미등록';S.className='usc msg';S.textContent='200쌍을 완성하고 랭킹에 올라가 보세요!';}
     return;}
-  if(!ME){$('mName').textContent='미리보기';R.className='urk none';R.textContent='미리보기';S.className='usc';S.innerHTML=`<b>${localTop}</b>쌍`;T.textContent='';return;}
+  if(!ME){$('mName').textContent='미리보기';R.className='urk none';R.textContent='미리보기';S.className='usc';S.innerHTML=`<b>${localTop}</b><span class="un">쌍</span>`;T.textContent='';return;}
   $('mName').textContent=ME.id+ME.rec.name;
   const d=ME.dna;
-  if(d.best>0){R.className='urk';R.textContent=myRank?`전교 ${myRank}위`:'전교 -위';S.className='usc';S.innerHTML=`<b>${d.best}</b>쌍`+(d.pt!=null?'<span class="utm in">'+CLK+'<span>'+fmtT(d.pt)+'</span></span>':'');T.textContent='';}
+  if(d.best>0){R.className='urk';R.textContent=myRank?`전교 ${myRank}위`:'전교 -위';S.className='usc';S.innerHTML=`<b>${d.best}</b><span class="un">쌍</span>`+(d.pt!=null?'<span class="utm in">'+CLK+'<span>'+fmtT(d.pt)+'</span></span>':'');T.textContent='';}
   else{R.className='urk none';R.textContent='랭킹 미등록';S.className='usc msg';S.textContent='한 판 하고 랭킹에 올라가 보세요!';T.textContent='';}
 }
 let profRaf=0,profLast=0;
