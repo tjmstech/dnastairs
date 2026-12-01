@@ -632,7 +632,7 @@ async function taOver(done){
   if(!nb){B.disabled=true;B.textContent='랭킹 등록';M.textContent=`내 랭킹 기록(${fmtS(prev)}초)보다 빨라야 등록돼요`;renderMain();return;}
   if(nb)fanfare();
   taPend={cs,endP,keep,run:runId,ch:ch0,gh:ghPack(st0),log:Object.assign(packLog(TA_N),{mode:'ta'})};
-  B.disabled=false;B.textContent=prev?`랭킹 등록 (${fmtS(prev)} → ${fmtS(cs)}초)`:'랭킹 등록';
+  B.disabled=false;B.textContent='랭킹 등록';
   renderMain();
 }
 let taPend=null;
@@ -722,7 +722,7 @@ addEventListener('keydown',e=>{
     else if($('pick').classList.contains('show')||state==='over'){e.preventDefault();startGame();}
   }
 });
-$('startBtn').onclick=()=>{if(ONLINE&&!ME)openLogin();else openPick();};$('goBtn').onclick=startGame;$('backBtn').onclick=()=>show('menu');
+$('startBtn').onclick=()=>{if(ONLINE&&!ME)openLogin();else openPick();};$('goBtn').onclick=startGame;$('backBtn').onclick=()=>{if(state==='menu')show('menu');else toMenu();};   /* 결과 화면 → 캐릭터 바꾸기 → 뒤로: 게임 장면을 정리하고 메인 화면으로 */
 $('againBtn').onclick=startGame;
 $('mdInf').onclick=()=>setMode('inf');$('mdTa').onclick=()=>setMode('ta');$('pauseBtn').onclick=e=>{e.preventDefault();pauseGame();};$('resumeBtn').onclick=resumeGame;$('restartBtn').onclick=startGame;$('quitBtn').onclick=toMenu;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame();});addEventListener('blur',pauseGame);$('changeBtn').onclick=openPick;$('homeBtn').onclick=toMenu;
@@ -854,7 +854,7 @@ function setReg(){
   if(g.done){b.disabled=true;b.textContent='등록 완료!';return;}
   if(g.score<=0){b.disabled=true;b.textContent='0쌍은 등록할 수 없어요';return;}
   if(g.score<=rb){b.disabled=true;b.textContent='랭킹 등록';m.textContent=`내 랭킹 기록(${rb}쌍)보다 높아야 등록돼요`;return;}
-  b.disabled=false;b.textContent=rb?`랭킹 등록 (${rb} → ${g.score}쌍)`:'랭킹 등록';
+  b.disabled=false;b.textContent='랭킹 등록';
 }
 async function register(){
   if(MODE==='ta'){taRegister();return;}
