@@ -79,7 +79,7 @@ select.tab{appearance:none;-webkit-appearance:none}
 .tg{font-size:11px;font-weight:700;background:#ffcf4a;color:#0b0f2a;padding:1px 5px}.tg.t2{background:#9fe8ff}.tg.t3{background:#cfd3f0}
 .vr{margin-top:6px;font-weight:700;line-height:1.5}.okc{color:#1f9a48}.bad{color:#e23a2a}
 .vt{color:#5a6aa8;font-weight:400;margin-top:4px}
-.spd{display:flex;align-items:flex-end;gap:2px;height:40px;margin-top:5px;background:#f4f6fc;padding:2px 4px}.spd i{flex:1;max-width:8px;background:#7d8ae0;min-height:2px}
+.spd{display:flex;align-items:flex-end;gap:2px;height:40px;margin-top:5px;background:#f4f6fc;padding:2px 4px}.spd i{flex:1;max-width:8px;background:#7d8ae0;min-height:2px}.spd.ta i{max-width:none}
 .spl{font-size:11px;color:#8a93c0;margin-top:2px}
 </style>
 </head>
@@ -349,7 +349,7 @@ function replayDNA(L){
   const gen=n=>{while(X.length<=n){if(runLeft<=0){curDir=-curDir;runLeft=1+Math.floor(Math.pow(rnd(),1.4)*6);}const i=X.length;X.push(X[i-1]+curDir);rnd();runLeft--;}};
   const bits=[];for(const c of L.t||''){const v=B64.indexOf(c);for(let k=0;k<6;k++)bits.push((v>>k)&1);}bits.length=L.k;
   const T=[];let acc=0;(L.g||'').split(',').forEach(x=>{acc+=parseInt(x,36);T.push(acc/100);});
-  const TA=L.mode==='ta';let idx=0,face=1,score=0,energy=1,started=false,dodge=L.ch==='snuwolf'&&!TA?1:0,prev=0,dead=-1,eOut=-1,dodges=0,luckys=0,minE=1;const issues=[];
+  const TA=L.mode==='ta';let finT=-1,finK=-1,idx=0,face=1,score=0,energy=1,started=false,dodge=L.ch==='snuwolf'&&!TA?1:0,prev=0,dead=-1,eOut=-1,dodges=0,luckys=0,minE=1;const issues=[];
   for(let k=0;k<bits.length;k++){
     if(dead>=0){issues.push(`잘린 뒤에도 입력이 ${bits.length-k}번 더 있어요`);break;}
     const t=T[k];
@@ -360,15 +360,17 @@ function replayDNA(L){
     const wrong=X[idx+1]-X[idx]!==face;
     const lucky=wrong&&dodge===0&&L.ch==='snuwolf'&&!TA&&luck()<LUCKY_P;
     if(wrong&&(dodge>0||lucky)){dodge=0;dodges++;if(lucky)luckys++;face=X[idx+1]-X[idx];}
-    if(X[idx+1]-X[idx]===face){idx++;score++;started=true;energy=Math.min(1,energy+GAIN);}else dead=k;
+    if(X[idx+1]-X[idx]===face){idx++;score++;started=true;energy=Math.min(1,energy+GAIN);if(TA&&score===200&&finT<0){finT=t;finK=k;}}else dead=k;
   }
+  if(TA&&finK>=0&&finK<bits.length-1)issues.push(`결승 뒤에도 입력이 ${bits.length-1-finK}번 더 있어요`);
   if(eOut>=0)issues.push(`${eOut}쌍에서 에너지가 바닥났는데 계속 올라갔어요`);
   if(score!==L.n)issues.push(`다시 따라가 보니 ${score}쌍 (기록은 ${L.n}쌍)`);
   // 리듬
   const iv=[],ivTurn=[],ivStr=[];for(let k=1;k<T.length;k++){const d=T[k]-T[k-1];if(d>1.5)continue;iv.push(d);(bits[k]?ivTurn:ivStr).push(d);}
   const avg=a=>a.length?a.reduce((p,c)=>p+c,0)/a.length:0,sd=a=>{const m=avg(a);return Math.sqrt(avg(a.map(x=>(x-m)**2)));};
-  const step=Math.max(25,Math.ceil(T.length/120/25)*25),speed=[];for(let k=step;k<T.length;k+=step){const d=T[k]-T[k-step];speed.push(d>0?step/d:0);}   // 막대는 많아도 120개 정도 (긴 판도 그래프가 보이게)
-  return {ta:TA,ok:!issues.length,issues,score,dodges,luckys,minE,avg:avg(iv),sd:sd(iv),min:iv.length?Math.min(...iv):0,fast:iv.filter(x=>Math.round(x*100)<6).length,step,n:iv.length,turnAvg:avg(ivTurn),strAvg:avg(ivStr),speed};
+  const step=TA?10:Math.max(25,Math.ceil(T.length/120/25)*25),speed=[];   /* 뉴클레오솜 모드는 200쌍이라 10쌍마다 (막대 20개) */if(TA){for(let n=10;n<=Math.min(200,T.length);n+=10){const d=T[n-1]-(n>10?T[n-11]:T[0]),c=n>10?10:9;speed.push(d>0?c/d:0);}}   /* n쌍째 오른 입력 = T[n-1] (첫 입력이 출발 신호라 첫 막대는 9칸) */
+  else for(let k=step;k<T.length;k+=step){const d=T[k]-T[k-step];speed.push(d>0?step/d:0);}   // 막대는 많아도 120개 정도 (긴 판도 그래프가 보이게)
+  return {ta:TA,finT,ok:!issues.length,issues,score,dodges,luckys,minE,avg:avg(iv),sd:sd(iv),min:iv.length?Math.min(...iv):0,fast:iv.filter(x=>Math.round(x*100)<6).length,step,n:iv.length,turnAvg:avg(ivTurn),strAvg:avg(ivStr),speed};
 }
 async function openVerify(r,mode){const TA=mode==='ta';
   const P=$('vf');P.style.display='flex';$('vfT').textContent=`${r.id}${r.name} · ${TA?'뉴클레오솜 모드 ':''}입력 기록 검증`;const B=$('vfB');B.innerHTML='<div class="vfn">기록을 불러오는 중…</div>';
@@ -376,14 +378,23 @@ async function openVerify(r,mode){const TA=mode==='ta';
   catch(e){B.innerHTML=`<div class="vfn">기록을 불러오지 못했어요 (${e.message}). Firebase 규칙이 게시됐는지 확인해 주세요.</div>`;return;}
   const arr=Object.keys(logs).map(k=>Object.assign({rk:k},logs[k])).sort((a,b)=>(b.s||0)-(a.s||0));
   if(!arr.length){B.innerHTML='<div class="vfn">아직 남은 입력 기록이 없어요. (이 기능을 올린 뒤, 랭킹 기록보다 높은 판부터 기록돼요)</div>';return;}
-  B.innerHTML=`<div class="vfnote">랭킹 기록보다 높았던 판의 입력 기록이에요. <b>다시 따라가기</b>를 누르면 같은 계단에서 입력을 그대로 따라가며 계단·에너지·입력 리듬을 확인해요.</div>`;
+  B.innerHTML=TA?`<div class="vfnote">뉴클레오솜 모드에서 랭킹 등록한 판의 입력 기록이에요. <b>다시 따라가기</b>를 누르면 같은 계단에서 입력을 그대로 따라가며 200쌍을 헛디딤 없이 올랐는지, 결승 시간이 랭킹 기록과 같은지, 입력 리듬을 확인해요.</div>`
+    :`<div class="vfnote">랭킹 기록보다 높았던 판의 입력 기록이에요. <b>다시 따라가기</b>를 누르면 같은 계단에서 입력을 그대로 따라가며 계단·에너지·입력 리듬을 확인해요.</div>`;
   const CN={poly:'중합효소',frog:'개구리',sci:'과학자',snuppy:'스너피',dolly:'돌리',snuwolf:'스널피'};
   for(const L of arr){
     const d=new Date(L.s||0),ts=`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
     const tag=[!TA&&L.n===r.best?'<span class="tg">랭킹 기록</span>':'',TA&&r.run===L.rk?'<span class="tg">랭킹 기록</span>':'',!TA&&L.n===r.top?'<span class="tg t2">최고 기록</span>':'',L.au?'<span class="tg t3">오토 스텝</span>':''].join('');
-    const row=el('div','vfr');row.innerHTML=`<div class="vh"><b>${ts}</b> · ${CN[L.ch]||L.ch} · <b>${L.n}쌍</b>${L.pt!=null?` · ${Math.floor(L.pt/60)}분 ${Math.round(L.pt%60)}초`:''} ${tag}</div><div class="vr"></div>`;
+    const row=el('div','vfr');row.innerHTML=`<div class="vh"><b>${ts}</b> · ${CN[L.ch]||L.ch} · ${TA?`<b>${L.n}쌍</b>`:`<b>${L.n}쌍</b>${L.pt!=null?` · ${Math.floor(L.pt/60)}분 ${Math.round(L.pt%60)}초`:''}`} ${tag}</div><div class="vr"></div>`;
     const b=el('button','b','다시 따라가기');b.onclick=()=>{const z=replayDNA(L),out=row.querySelector('.vr');
       const mx=Math.max(1,...z.speed);
+      if(TA){   /* 뉴클레오솜 모드: 에너지·특전 없음. 결승 시간이 랭킹 기록과 같은지 확인 */
+        const cs=z.finT>=0?Math.round(z.finT*100):-1,isRank=r.run===L.rk;
+        if(z.ok&&isRank&&r.best&&cs!==r.best){z.ok=false;z.issues.push(`다시 따라가 본 결승 시간 ${(cs/100).toFixed(2)}초 (랭킹 기록은 ${(r.best/100).toFixed(2)}초)`);}
+        out.innerHTML=(z.ok?`<span class="okc">✔ 200쌍 헛디딤 없이 완주 · 결승 시간 ${(cs/100).toFixed(2)}초${isRank?' (랭킹 기록과 같음)':''}</span>`:`<span class="bad">✘ ${z.issues.join(' / ')}</span>`)+
+          (autoSus(z)?`<div class="susline">⚠ 자동 입력 의심: 입력 ${z.n}번이 기계처럼 일정해요 (들쭉날쭉 ${z.sd.toFixed(3)}초 · 0.06초 미만 0번)</div>`:'')+
+          `<div class="vt">입력 간격 평균 ${z.avg.toFixed(3)}초 (1초에 ${(z.avg?1/z.avg:0).toFixed(1)}쌍) · 들쭉날쭉 ${z.sd.toFixed(3)}초 · 가장 짧게 ${z.min.toFixed(3)}초 · 0.06초 미만 ${z.fast}번<br>방향 전환 입력 평균 ${z.turnAvg.toFixed(3)}초 / 직진 입력 평균 ${z.strAvg.toFixed(3)}초`+
+          `<div class="spd ta">${z.speed.map(v=>`<i style="height:${Math.round(v/mx*100)}%" title="${v.toFixed(1)}쌍/초"></i>`).join('')}</div><div class="spl">10쌍마다 속도 (쌍/초) · 왼쪽이 출발, 오른쪽이 결승</div></div>`;
+        return;}
       out.innerHTML=(z.ok?`<span class="okc">✔ 계단 ${z.score}칸 정상 · 에너지 정상 (가장 낮을 때 ${Math.round(z.minE*100)}%)</span>`:`<span class="bad">✘ ${z.issues.join(' / ')}</span>`)+
         (z.dodges?` · 늑대의 민첩함 ${z.dodges}번${z.luckys?` (LUCKY ${z.luckys})`:''}`:'')+
         (autoSus(z)?`<div class="susline">⚠ 자동 입력 의심: 입력 ${z.n}번이 기계처럼 일정해요 (들쭉날쭉 ${z.sd.toFixed(3)}초 · 0.06초 미만 0번)</div>`:'')+
