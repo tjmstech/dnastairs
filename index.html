@@ -303,6 +303,7 @@ a.sec.rk{text-decoration:none;box-sizing:border-box}
     <div class="pnote" id="pNote">뉴클레오솜 모드는 이어서 할 수 없어요</div>
     <button class="big" id="resumeBtn">계속하기</button>
     <button class="sec" id="restartBtn">처음부터 다시</button>
+    <button class="sec" id="pChangeBtn">캐릭터 바꾸기</button>
     <button class="sec" id="quitBtn">처음 화면으로</button>
   </div>
 </div>
@@ -722,7 +723,10 @@ addEventListener('keydown',e=>{
     else if($('pick').classList.contains('show')||state==='over'){e.preventDefault();startGame();}
   }
 });
-$('startBtn').onclick=()=>{if(ONLINE&&!ME)openLogin();else openPick();};$('goBtn').onclick=startGame;$('backBtn').onclick=()=>{if(state==='menu')show('menu');else toMenu();};   /* 결과 화면 → 캐릭터 바꾸기 → 뒤로: 게임 장면을 정리하고 메인 화면으로 */
+$('startBtn').onclick=()=>{if(ONLINE&&!ME)openLogin();else openPick();};$('goBtn').onclick=startGame;$('backBtn').onclick=()=>{
+  if(state==='pause'){charId=pausePrevCh||charId;show('pause');return;}   /* 일시정지에서 왔으면: 캐릭터는 원래대로 되돌리고 일시정지 화면으로 (판 도중에 캐릭터만 바꿔 이어 하기 없음) */
+  if(state==='menu')show('menu');else toMenu();};
+let pausePrevCh='';$('pChangeBtn').onclick=()=>{pausePrevCh=charId;openPick();};   /* 일시정지 → 캐릭터 바꾸기: 고른 캐릭터로 [이 캐릭터로 시작!] 하면 새 판 */   /* 결과 화면 → 캐릭터 바꾸기 → 뒤로: 게임 장면을 정리하고 메인 화면으로 */
 $('againBtn').onclick=startGame;
 $('mdInf').onclick=()=>setMode('inf');$('mdTa').onclick=()=>setMode('ta');$('pauseBtn').onclick=e=>{e.preventDefault();pauseGame();};$('resumeBtn').onclick=resumeGame;$('restartBtn').onclick=startGame;$('quitBtn').onclick=toMenu;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame();});addEventListener('blur',pauseGame);$('changeBtn').onclick=openPick;$('homeBtn').onclick=toMenu;
