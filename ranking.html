@@ -16,6 +16,10 @@ body{background:#0a0e2a;background-image:radial-gradient(#1c2560 1px,transparent
 h1{margin:4px 0 0;text-align:center;font-weight:400;font-size:40px;letter-spacing:1px;text-shadow:3px 0 0 #0b0f2a,-3px 0 0 #0b0f2a,0 3px 0 #0b0f2a,0 -3px 0 #0b0f2a,0 6px 0 #6a55e0}
 .tag{text-align:center;font-size:9px;color:#ffcf4a;margin-top:8px;letter-spacing:1px}
 .top{display:flex;justify-content:center;align-items:center;gap:8px;margin:14px 0 10px;flex-wrap:wrap}
+/* 휴대폰에서도 실시간·등록·게임 하러 가기·다른 게임이 한 줄에 (인원이 늘어도 줄이 안 바뀌게 글자·여백이 화면 폭에 맞춰 줄어요) */
+.top{flex-wrap:nowrap;gap:min(8px,1.4vw)}
+.top .chip,.top .btn{white-space:nowrap;flex:none;font-size:min(15px,3.4vw);padding:5px min(10px,1.8vw);gap:min(6px,1vw)}
+.top .dot{width:min(9px,2vw);height:min(9px,2vw)}
 .chip,.btn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:15px;color:#fff;background:#141a44;border:3px solid #0b0f2a;box-shadow:inset -3px -3px 0 #0e1336,inset 3px 3px 0 #2e3780;padding:5px 10px;text-decoration:none}
 .btn{cursor:pointer}.btn.go{background:#3ddc84;color:#0b0f2a;box-shadow:inset -3px -3px 0 #1f9e5a,inset 3px 3px 0 #a6f5c8}
 .dot{width:9px;height:9px;background:#888}.live.on .dot{background:#3ddc84;box-shadow:0 0 6px #3ddc84}

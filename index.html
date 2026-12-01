@@ -98,6 +98,7 @@ h2{font-size:30px;margin:0 0 4px;font-weight:400;text-shadow:3px 3px 0 #0b0f2a}
 .best .px{font-size:12px;color:#ffcf4a}
 .why{font-size:25px;color:#ff8fa3;text-shadow:2px 2px 0 #0b0f2a}
 .why.win{color:#ffcf4a}
+.pnote{font-size:14px;opacity:.85;margin:-4px 0 12px;text-align:center}
 .why2{font-size:15px;opacity:.8;margin:4px 0 10px}
 .res{font-family:'Press Start 2P',monospace;font-size:50px;line-height:1;margin:10px 0 6px;text-shadow:4px 4px 0 #0b0f2a}
 .resl{font-size:17px;opacity:.85}
@@ -133,6 +134,7 @@ h2{font-size:30px;margin:0 0 4px;font-weight:400;text-shadow:3px 3px 0 #0b0f2a}
 .unm{font-size:20px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .usc{margin-top:6px;font-size:13px;color:#a9b0e0}.usc b{font-family:'Press Start 2P',monospace;font-weight:400;font-size:19px;color:#ffcf4a;margin-right:3px}
 .usc.msg{font-size:13px;line-height:1.4}
+.usc .utm.in{display:inline-flex;margin:0 0 0 10px;vertical-align:2px}
 .utm{display:flex;align-items:center;gap:5px;margin-top:6px;font-family:'Press Start 2P',monospace;font-size:10px;color:#cfd3f0}.utm .clk{width:13px;height:13px;flex:none;position:relative;top:-2px}
 .links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 .links a,.links button{font:inherit;font-size:15px;color:#fff;background:#141a44;border:3px solid #0b0f2a;box-shadow:inset -3px -3px 0 #0e1336,inset 3px 3px 0 #2e3780;padding:5px 10px;text-decoration:none;cursor:pointer}
@@ -298,6 +300,7 @@ a.sec.rk{text-decoration:none;box-sizing:border-box}
 <div class="scr" id="pause">
   <div class="card panel">
     <h2>일시정지</h2>
+    <div class="pnote" id="pNote">뉴클레오솜 모드는 이어서 할 수 없어요</div>
     <button class="big" id="resumeBtn">계속하기</button>
     <button class="sec" id="restartBtn">처음부터 다시</button>
     <button class="sec" id="quitBtn">처음 화면으로</button>
@@ -416,7 +419,7 @@ const ZONES=[
   {at:1200,name:'하늘',draw:bgSky},
   {at:2000,name:'우주',draw:bgSpace}
 ];
-let MODE='inf',taGhost=null,taBest=0,taRank=null,stepT=[],splitT=0;const TA_N=200;   /* MODE: inf 게놈 모드 / ta 뉴클레오솜 모드. taGhost: 내 최고 기록의 쌍별 도착 시각(0.01초) */
+let MODE='inf',taGhost=null,taBest=0,taRank=null,taCh='',stepT=[],splitT=0;const TA_N=200;   /* MODE: inf 게놈 모드 / ta 뉴클레오솜 모드. taGhost: 내 최고 기록의 쌍별 도착 시각(0.01초) */
 let charId='poly',localTop=0,previewAll=false,seen=['poly'],TSCALE=1,TAIL_AMP=9,TAIL_MODE='flick',WMOT='new5',QIN=true,wPh=0,wPhC=-1,tapIv=.3,lastStepC=-9;   /* WMOT: 스널피 모션 new=탭 속도 맞춤, old=기존 (미리보기에서 비교) */   // TAIL_*: 미리보기 전용 꼬리 흔들기 시험값   // TSCALE: 미리보기 전용 슬로우 모션 배율
 try{localTop=+localStorage.getItem('dnaBest')||0;charId=localStorage.getItem('dnaChar')||'poly';seen=JSON.parse(localStorage.getItem('dnaSeen')||'["poly"]');}catch(e){}
 if(!CHARS.some(c=>c.id===charId))charId='poly';
@@ -468,7 +471,7 @@ function startGame(){
   seed=(Math.random()*4294967296)>>>0;stairRnd=rng32(seed);luckRnd=rng32(seed^0x51ED27);inBits=[];inT=[];gT=0;
   trail=[];confetti=[];finT=-1;walkPh=walkTg=0;audio();resetSteps();idx=0;face=1;score=0;energy=1;started=false;fall=null;cut=-1;sparks=[];anim={t:1,fx:0,fy:0};
   camX=0;camY=0;show(null);
-  $('hud').style.display='block';$('ctrl').style.display='flex';$('pauseBtn').style.display=MODE==='ta'?'none':'block';$('zone').textContent=MODE==='ta'?'0 / '+TA_N+'쌍':'STAGE 1 · '+ZONES[0].name;$('hud').classList.remove('stup');updHud();
+  $('hud').style.display='block';$('ctrl').style.display='flex';$('pauseBtn').style.display='block';$('zone').textContent=MODE==='ta'?'0 / '+TA_N+'쌍':'STAGE 1 · '+ZONES[0].name;$('hud').classList.remove('stup');updHud();
   if(MODE==='ta'){dodgeLeft=0;$('dodge').className='';}
   state='play';started=false;
 }
@@ -476,7 +479,8 @@ let countT=0,lastShown=0;
 function countdown(){state='count';countT=3;lastShown=0;$('count').className='';$('count').style.display='block';}
 function pauseGame(){
   if(state!=='play'&&state!=='count')return;
-  if(MODE==='ta'){if(started)die('quit');return;}   // 타임어택은 멈출 수 없어요 (화면을 벗어나면 그 판은 실패)
+  /* 뉴클레오솜 모드: 멈출 수는 있지만 이어 하기는 없어요 (처음부터 다시 / 처음 화면으로만). 멈춘 판은 기록되지 않아요 */
+  const ta=MODE==='ta';$('resumeBtn').style.display=ta?'none':'';$('pNote').style.display=ta?'':'none';$('restartBtn').className=ta?'big':'sec';
   state='pause';show('pause');
 }
 function resumeGame(){show(null);state='play';}
@@ -568,9 +572,9 @@ function ghPack(a){return a.map((v,i)=>(v-(i?a[i-1]:0)).toString(36)).join(',');
 function ghUnpack(s){const a=[];let acc=0;String(s||'').split(',').forEach(x=>{if(x){acc+=parseInt(x,36);a.push(acc);}});return a.length===TA_N?a:null;}
 async function loadTa(){
   let L=null;try{L=JSON.parse(localStorage.getItem(ghKey())||'null');}catch(e){}
-  taBest=L&&L.best||0;taGhost=L?ghUnpack(L.gh):null;
+  taBest=L&&L.best||0;taGhost=L?ghUnpack(L.gh):null;taCh=L&&L.ch||'';
   if(ONLINE&&ME){try{const all=await dbGet('/dna/ta')||{},ban=await dbGet('/dna/ban').catch(()=>null)||{},r=all[ME.id];
-    if(r&&r.best&&(!taBest||r.best<=taBest)){taBest=r.best;taGhost=ghUnpack(r.gh)||taGhost;}
+    if(r&&r.best&&(!taBest||r.best<=taBest)){taBest=r.best;taGhost=ghUnpack(r.gh)||taGhost;taCh=r.ch||taCh;}
     taRank=r&&r.best?1+Object.entries(all).filter(([id,x])=>x&&x.best&&!ban[id]&&(x.best<r.best||(x.best===r.best&&(x.t||0)<(r.t||0)))).length:null;}catch(e){}}
   renderMain();
 }
@@ -591,7 +595,7 @@ function taFinish(){
 }
 function goalBurst(n){   // 결승 아치 위쪽에서 염기 색 꽃가루
   if(!(MODE==='ta'))return;const q=rung(TA_N),cols=['#ff5d73','#ffcf4a','#3ddc84','#47b8ff','#ffffff'];
-  for(let i=0;i<n;i++){const side=i%2?1:-1;confetti.push({x:q.x+side*(HW+9),y:q.y-66,vx:side*(10+Math.random()*55)*(Math.random()<.3?-1:1),vy:-30-Math.random()*60,ph:Math.random()*6.28,col:cols[i%5],t:0,life:1.6+Math.random()*.8});}
+  for(let i=0;i<n;i++){const side=i%2?1:-1;confetti.push({x:q.x+side*HW,y:q.y-58,vx:side*(10+Math.random()*55)*(Math.random()<.3?-1:1),vy:-30-Math.random()*60,ph:Math.random()*6.28,col:cols[i%5],t:0,life:1.6+Math.random()*.8});}
 }
 function drawConfetti(dt){
   for(const c of confetti){c.t+=dt;c.vy=Math.min(28,c.vy+90*dt);c.vx*=Math.pow(.25,dt);c.ph+=dt*9;c.x+=(c.vx+Math.sin(c.ph)*12)*dt;c.y+=c.vy*dt;}
@@ -600,44 +604,51 @@ function drawConfetti(dt){
 }
 /* 결승선: 200번째 염기쌍. 그 위로는 계단이 없어요.
    - 계단 양쪽 끝에 기둥, 위에 GOAL 현수막 (계단 앞) */
-function goalFront(q){
-  const xL=q.L-10,xR=q.R+10,top=q.y-68,bot=q.y+6,fin=state==='fin';
-  for(const x of [xL,xR]){   // 기둥 (빨강·흰색 줄무늬)
-    R(x-2,top,5,bot-top,INK);
-    for(let y=top+1;y<bot;y++)R(x-1,y,3,1,(Math.floor((y-top)/4)%2)?'#ff5d73':'#ffffff');
-    R(x-3,top-3,7,4,INK);R(x-2,top-2,5,2,'#ffcf4a');   // 기둥 머리
-  }
-  // 현수막
-  const bx0=xL-2,bw=xR-xL+5,by0=top+3,bh=17;
-  R(bx0,by0,bw,bh,INK);
-  for(let x=bx0+1;x<bx0+bw-1;x+=2){R(x,by0+1,2,2,((x-bx0)/2|0)%2?'#ffffff':'#262d66');R(x,by0+bh-3,2,2,((x-bx0)/2|0)%2?'#262d66':'#ffffff');}
-  R(bx0+1,by0+3,bw-2,bh-6,fin&&Math.floor(finT*8)%2?'#ffffff':'#ffcf4a');
-  const tw=23,tx=Math.round(q.x-tw/2)+(TL[TA_N]?0:0);
-  ['G','O','A','L'].forEach((ch,i)=>glyph(ch,tx+i*6,by0+5,fin&&Math.floor(finT*8)%2?'#ff5d73':INK));
+function goalFront(q){   /* 현수막 = 염기 발판과 같은 크기(가로 40·세로 13). 가는 기둥이 결승 발판 양 끝에 서 있어요 */
+  const fin=state==='fin',blink=fin&&Math.floor(finT*8)%2;
+  const x0=q.L,w=HW*2+1,bt=q.y-63,bb=bt+RH,ft=q.y-6;
+  for(const x of [x0+1,x0+w-3]){R(x-1,bb,4,ft-bb,INK);for(let y=bb;y<ft;y++)R(x,y,2,1,(Math.floor((y-bb)/3)%2)?'#ff5d73':'#ffffff');}   // 기둥
+  R(x0,bt,w,RH,INK);
+  for(let x=x0+1;x<x0+w-1;x+=2){const k=((x-x0-1)/2|0)%2;R(x,bt+1,2,2,k?'#ffffff':'#262d66');R(x,bt+RH-3,2,2,k?'#262d66':'#ffffff');}   // 체크무늬 테두리
+  R(x0+1,bt+3,w-2,RH-6,blink?'#ffffff':'#ffcf4a');
+  const tx=Math.round(q.x-11);['G','O','A','L'].forEach((ch,i)=>glyph(ch,tx+i*6,bt+3,blink?'#ff5d73':INK));
 }
 async function taOver(done){
   state='over';$('hud').style.display='none';$('split').style.display='none';$('pauseBtn').style.display='none';
   const cs=done?stepT[TA_N-1]:0,prev=taBest,nb=done&&(!prev||cs<prev);
-  $('oWhy').classList.toggle('win',done);$('oWhy').textContent=done?'뉴클레오솜 완성!':(fall&&fall.why==='quit'?'뉴클레오솜 모드이 멈췄어요':'유전자 가위에 잘렸어요!');
+  $('oWhy').classList.toggle('win',done);$('oWhy').textContent=done?'뉴클레오솜 완성!':(fall&&fall.why==='quit'?'뉴클레오솜 모드가 멈췄어요':'유전자 가위에 잘렸어요!');
   $('oWhy2').textContent=done?'200쌍을 모두 이어 붙여 결승선을 통과했어요':(fall&&fall.why==='quit'?'화면을 벗어나면 그 판은 실패예요':`${score} / ${TA_N}쌍에서 헛디뎠어요`);
   $('oScore').textContent=done?fmtS(cs):score;$('oUnit').textContent=done?'초':'쌍';$('oTime').innerHTML='';
   $('oNew').innerHTML=nb?'<span class="newb">신기록!</span>':prev?`<span class="best">최고 <span class="px">${fmtS(prev)}</span>초</span>`:'';
   $('oUnlock').innerHTML='';$('regBtn').style.display='none';$('changeBtn').style.display='';
   const M=$('regMsg');M.style.display='';M.textContent='';
-  if(nb){taBest=cs;taGhost=stepT.slice(0,TA_N);try{localStorage.setItem(ghKey(),JSON.stringify({best:cs,gh:ghPack(taGhost)}));}catch(e){}fanfare();}
-  show('over');
-  const endP=runP?endRun():Promise.resolve(false);
-  if(!(ONLINE&&ME)){if(nb)M.textContent='로그인하면 뉴클레오솜 모드 랭킹에 올라가요';renderMain();return;}
-  if(!nb){endP.catch(()=>{});renderMain();return;}
-  M.textContent='뉴클레오솜 모드 랭킹에 저장하는 중…';
+  show('over');taPend=null;
+  const endP=runP?endRun():Promise.resolve(false);endP.catch(()=>{});
+  const ch0=charId,st0=stepT.slice(0,TA_N),keep=()=>{taBest=cs;taCh=ch0;taGhost=st0;try{localStorage.setItem(ghKey(),JSON.stringify({best:cs,gh:ghPack(st0),ch:ch0}));}catch(e){}};
+  if(!(ONLINE&&ME)){if(nb){keep();fanfare();M.textContent=ONLINE?'로그인하면 뉴클레오솜 모드 랭킹에 올라가요':'';}renderMain();return;}
+  if(!done){renderMain();return;}
+  /* 완주하면 [랭킹 등록] 버튼을 눌러야 저장돼요 (게놈 모드와 같게) */
+  const B=$('regBtn');B.style.display='';
+  if(!nb){B.disabled=true;B.textContent='랭킹 등록';M.textContent=`내 랭킹 기록(${fmtS(prev)}초)보다 빨라야 등록돼요`;renderMain();return;}
+  if(nb)fanfare();
+  taPend={cs,endP,keep,run:runId,ch:ch0,gh:ghPack(st0),log:Object.assign(packLog(TA_N),{mode:'ta'})};
+  B.disabled=false;B.textContent=prev?`랭킹 등록 (${fmtS(prev)} → ${fmtS(cs)}초)`:'랭킹 등록';
+  renderMain();
+}
+let taPend=null;
+async function taRegister(){
+  const P=taPend,B=$('regBtn'),M=$('regMsg');if(!P||P.done||B.disabled||!ME)return;
+  B.disabled=true;B.textContent='등록 중…';M.textContent='';
   try{
-    const ok=await endP;if(!ok||!runId)throw new Error('RUN');
-    const log=Object.assign(packLog(TA_N),{mode:'ta'});await dbWrite('PUT','/dna/talogs/'+ME.id+'/'+runId,log);
-    await dbWrite('PUT','/dna/ta/'+ME.id,{name:ME.rec.name,cls:clsOf(ME.id),best:cs,run:runId,ch:charId,gh:ghPack(taGhost),t:{'.sv':'timestamp'}});
-    let rk='';try{const all=await dbGet('/dna/ta')||{},ban=await dbGet('/dna/ban').catch(()=>null)||{};rk=1+Object.entries(all).filter(([id,r])=>r&&!ban[id]&&r.best<cs).length;}catch(e){}
-    if(rk)taRank=rk;M.textContent=rk?`뉴클레오솜 모드 전교 ${rk}위에 올랐어요!`:'뉴클레오솜 모드 랭킹에 저장했어요!';
+    const ok=await P.endP;if(!ok||!P.run)throw new Error('RUN');
+    await dbWrite('PUT','/dna/talogs/'+ME.id+'/'+P.run,P.log);
+    await dbWrite('PUT','/dna/ta/'+ME.id,{name:ME.rec.name,cls:clsOf(ME.id),best:P.cs,run:P.run,ch:P.ch,gh:P.gh,t:{'.sv':'timestamp'}});
+    P.done=true;P.keep();B.textContent='등록 완료!';fanfare();
+    let rk='';try{const all=await dbGet('/dna/ta')||{},ban=await dbGet('/dna/ban').catch(()=>null)||{};rk=1+Object.entries(all).filter(([id,r])=>r&&!ban[id]&&r.best<P.cs).length;}catch(e){}
+    if(rk)taRank=rk;M.textContent=rk?`뉴클레오솜 모드 전교 ${rk}위에 올랐어요!`:'뉴클레오솜 모드 랭킹에 등록했어요!';
   }catch(e){const m=String(e&&e.message||e);
-    M.textContent=m==='RUN'?'게임 시작 기록이 서버에 남지 않아서 저장하지 못했어요.':/40[13]/.test(m)?'서버가 기록을 받지 않았어요. ('+((await why401(null).catch(()=>null))||m).replace(/<[^>]+>/g,' ')+')':'저장하지 못했어요. 인터넷을 확인해 주세요.';}
+    if(m==='RUN'){B.textContent='등록할 수 없어요';M.textContent='게임 시작 기록이 서버에 남지 않아서 등록할 수 없어요.';}
+    else{B.disabled=false;B.textContent='다시 등록하기';M.textContent=/40[13]/.test(m)?'서버가 기록을 받지 않았어요. ('+((await why401(null).catch(()=>null))||m).replace(/<[^>]+>/g,' ')+')':'등록하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.';}}
   renderMain();
 }
 const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -663,7 +674,7 @@ function gameOver(){
   $('oTime').innerHTML=playT>0?CLK+'<span>'+fmtT(playT)+'</span>':'';   // 플레이 시간
   const prev=myTop(),sc=score,nb=sc>prev;
   if(ME){ME.dna.top=Math.max(prev,sc);ME.dna.plays=(ME.dna.plays||0)+1;}
-  else{localTop=Math.max(localTop,sc);try{localStorage.setItem('dnaBest',localTop);}catch(e){}}
+  else{if(sc>localTop)try{localStorage.setItem('dnaBestCh',charId);}catch(e){}localTop=Math.max(localTop,sc);try{localStorage.setItem('dnaBest',localTop);}catch(e){}}
   $('oNew').innerHTML=nb?'<span class="newb">신기록!</span>':`<span class="best">최고 <span class="px">${prev}</span>쌍</span>`;
   // 새로 열린 캐릭터
   const fresh=previewAll?[]:CHARS.filter(c=>c.need>prev&&c.need<=sc);
@@ -846,6 +857,7 @@ function setReg(){
   b.disabled=false;b.textContent=rb?`랭킹 등록 (${rb} → ${g.score}쌍)`:'랭킹 등록';
 }
 async function register(){
+  if(MODE==='ta'){taRegister();return;}
   const g=lastGame,b=$('regBtn');if(!g||g.done||!ME||b.disabled)return;
   if(!g.run){$('regMsg').textContent='이번 판 기록이 서버에 남지 않아서 등록할 수 없어요.';return;}
   b.disabled=true;b.textContent='등록 중…';
@@ -861,8 +873,11 @@ async function register(){
 let myRank=null,rankAt=0;
 const CLK='<svg class="clk" viewBox="0 0 11 11" shape-rendering="crispEdges"><path fill="#0b0f2a" d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM1 3h1v1h-1zM9 3h1v1h-1zM0 4h1v1h-1zM5 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM10 5h1v1h-1zM0 6h1v1h-1zM5 6h1v1h-1zM10 6h1v1h-1zM0 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM10 8h1v1h-1zM1 9h1v1h-1zM9 9h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1z"/><path fill="#ffcf4a" d="M5 1h1v1h-1z"/><path fill="#cfd3f0" d="M2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1z"/></svg>';
 function fmtT(t){t=Math.round(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');}
-function profChar(){
-  if(!ME||!(ME.dna.best>0))return unlocked(charId)?charId:'poly';
+function profChar(){   /* 나의 랭킹 칸 캐릭터 = 그 모드의 최고 기록을 세울 때 쓴 캐릭터 */
+  const cur=unlocked(charId)?charId:'poly';
+  if(MODE==='ta')return taBest&&taCh&&CHARS.some(c=>c.id===taCh)?taCh:cur;
+  if(!ME){let lc='';try{lc=localStorage.getItem('dnaBestCh')||'';}catch(e){}return localTop>0&&CHARS.some(c=>c.id===lc)?lc:cur;}
+  if(!(ME.dna.best>0))return cur;
   const d=ME.dna;if(d.pt!=null)return d.bc||'poly';            // 새 기록: 플레이한 캐릭터 그대로
   const top=Math.max(d.top||0,d.best||0),c=CHARS.find(x=>x.id===d.bc);   // 옛 기록: 지금 기준으로 잠겼으면 그 점수로 열리는 최고 캐릭터
   if(c&&c.need<=top)return c.id;let r='poly';for(const x of CHARS)if(x.need<=top)r=x.id;return r;
@@ -882,7 +897,7 @@ function drawProfile(){
   if(!ME){$('mName').textContent='미리보기';R.className='urk none';R.textContent='미리보기';S.className='usc';S.innerHTML=`<b>${localTop}</b>쌍`;T.textContent='';return;}
   $('mName').textContent=ME.id+ME.rec.name;
   const d=ME.dna;
-  if(d.best>0){R.className='urk';R.textContent=myRank?`전교 ${myRank}위`:'전교 -위';S.className='usc';S.innerHTML=`<b>${d.best}</b>쌍`;T.innerHTML=d.pt!=null?CLK+'<span>'+fmtT(d.pt)+'</span>':'';}
+  if(d.best>0){R.className='urk';R.textContent=myRank?`전교 ${myRank}위`:'전교 -위';S.className='usc';S.innerHTML=`<b>${d.best}</b>쌍`+(d.pt!=null?'<span class="utm in">'+CLK+'<span>'+fmtT(d.pt)+'</span></span>':'');T.textContent='';}
   else{R.className='urk none';R.textContent='랭킹 미등록';S.className='usc msg';S.textContent='한 판 하고 랭킹에 올라가 보세요!';T.textContent='';}
 }
 let profRaf=0,profLast=0;
