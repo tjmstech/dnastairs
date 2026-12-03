@@ -569,8 +569,10 @@ function act(turn,forceWrong){
    기록: 완주하면 자동으로 저장돼요(내 최고보다 빠를 때). 서버: /dna/ta/<학번> {best:0.01초 단위, gh:쌍별 시각} · 입력 기록 /dna/talogs */
 const fmtS=cs=>(cs/100).toFixed(2);
 function setMode(m){MODE=m;$('mdInf').classList.toggle('on',m==='inf');$('mdTa').classList.toggle('on',m==='ta');
-  $('md1').textContent=m==='ta'?'DNA 200쌍으로 뉴클레오솜 하나 완성하기':'인간 DNA 30억 쌍 이어 붙이기';
-  $('md2').textContent=m==='ta'?'200쌍을 완성한 시간으로 순위를 정해요':'이어 붙인 염기쌍 수로 순위를 정해요';
+  /* 고증: DNA 길이의 단위는 '염기쌍'(bp). 인간 게놈(DNA 전체)은 약 30억 염기쌍,
+     뉴클레오솜 한 단위는 히스톤에 감기는 약 147 염기쌍 + 이웃과 잇는 DNA를 합쳐 약 200 염기쌍 */
+  $('md1').textContent=m==='ta'?'DNA 200 염기쌍으로 뉴클레오솜 한 단위 완성하기':'인간 게놈 30억 염기쌍 이어 붙이기';
+  $('md2').textContent=m==='ta'?'200 염기쌍을 완성한 시간으로 순위를 정해요':'이어 붙인 염기쌍 수로 순위를 정해요';
   $('lnkRank').href=$('overRank').href='ranking.html'+(m==='ta'?'?mode=ta':'');
   try{localStorage.setItem('dnaMode',m);}catch(e){}drawProfile();loadTa();}
 const ghKey=()=>'dnaTa_'+(ME?ME.id:'local');
