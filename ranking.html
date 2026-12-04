@@ -83,6 +83,9 @@ select.tab{appearance:none;-webkit-appearance:none}
 .spl{font-size:11px;color:#8a93c0;margin-top:2px}
 .pwt .pwrow{display:flex;gap:6px;margin:8px 0 4px}.pwt .pwrow input{flex:1;min-width:0;font:inherit;font-size:14px;padding:6px 10px;border-radius:8px;border:2px solid #9aa6d8}
 .pwt .pwn{font-size:12px;opacity:.8;line-height:1.5;margin-bottom:4px}
+.addf .pwrow select,.addf .pwrow input{font:inherit;font-size:14px;padding:6px 8px;border-radius:8px;border:2px solid #9aa6d8;min-width:0}
+.addf .pwrow{flex-wrap:wrap}.addf #arId{width:90px;flex:none}.addf #arNm{width:110px;flex:1}.addf #arV{width:96px;flex:none}.addf #arT{width:84px;flex:none}
+.addf #arMsg{font-size:13px;margin-top:4px;min-height:18px}
 .pwt .pwi{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed rgba(128,140,200,.4);font-size:14px}
 .pwt .pwi .who{flex:1;min-width:0}.pwt .pwi small{display:block;font-size:12px;opacity:.75}
 .admmore{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0 4px;font-size:13px;opacity:.95}
@@ -120,6 +123,7 @@ select.tab{appearance:none;-webkit-appearance:none}
       <div><b>관리자 모드</b> · 학생마다 버튼이 나와요.</div>
       <div style="margin-top:4px;line-height:1.6">
         <b>저장</b>: 랭킹 기록(쌍)과 시간을 직접 고쳐요. 시간은 분:초(예: 4:01)로 적고, 비워 두고 저장하면 시간 표시가 지워져요. 기록을 0으로 저장하면 랭킹에서 빠지고 해금은 그대로예요.<br>
+        <b>뉴클레오솜 모드 저장</b>: 뉴클레오솜 모드 탭에서는 학생마다 기록(초)을 직접 고칠 수 있어요(예: 20.69).<br>
         <b>비번 초기화</b>: 오델로와 같은 계정이라 두 게임 비밀번호가 함께 초기화돼요. 기록은 그대로예요.<br>
         <b>삭제</b>: 이 학생의 DNA 계단 기록과 해금을 모두 지워요(되돌릴 수 없어요).<br>
         <b>일시정지</b>: 이 학생은 DNA 계단에 로그인·기록 저장을 못 하고, 공개 랭킹에서 빠져요. 기록과 해금은 그대로라 <b>정지 해제</b>를 누르면 돌아와요(오델로에는 영향 없음).<br>
@@ -131,6 +135,15 @@ select.tab{appearance:none;-webkit-appearance:none}
         <div class="pwrow"><input id="pwQ" placeholder="학번 또는 이름 (예: 30101, 홍길동)"><button class="b" id="pwFind">찾기</button></div>
         <div class="pwn">랭킹 기록이 없는 학생도 찾을 수 있어요. 오델로·DNA 계단·박테리아 러시가 같은 계정이라 한 번 초기화하면 세 게임 모두 새 비밀번호로 들어와요.</div>
         <div id="pwRes"></div>
+      </details>
+      <details class="roster pwt addf" id="addBox">
+        <summary>랭킹에 기록 직접 추가</summary>
+        <div class="pwn">서버 문제로 등록하지 못한 기록을 넣어 줄 때 써요. 학번을 적으면 이름은 계정에서 자동으로 채워져요. 이미 기록이 있는 학생이면 덮어써요.</div>
+        <div class="pwrow"><select id="arMode"><option value="ta">뉴클레오솜 모드</option><option value="inf">게놈 모드</option></select>
+          <select id="arCh"><option value="poly">중합효소</option><option value="frog">개구리</option><option value="sci">과학자</option><option value="snuppy">스너피</option><option value="dolly">돌리</option><option value="snuwolf">스널피</option></select></div>
+        <div class="pwrow"><input id="arId" placeholder="학번" inputmode="numeric" maxlength="5"><input id="arNm" placeholder="이름">
+          <input id="arV" placeholder="기록(초)" inputmode="decimal"><input id="arT" placeholder="시간 분:초" style="display:none"><button class="b" id="arBtn">추가</button></div>
+        <div id="arMsg"></div>
       </details>
       <button class="b gray" id="logoutBtn" style="margin-top:8px">관리자 모드 끄기</button>
       <div class="err" id="admErr"></div>
@@ -249,6 +262,10 @@ function renderTa(){
     const subT=[cls&&rk?`전교 ${rk}위`:''].filter(Boolean).join(' · ');if(subT){const sb=el('div','sub');sb.innerHTML=subT;mid.appendChild(sb);}row.appendChild(mid);
     const sc=el('div','sc');sc.innerHTML=`<b>${(r.best/100).toFixed(2)}</b><small>초</small>`;row.appendChild(sc);
     if(admin){const t=el('div','tools');const vf=el('button','b','검증');vf.onclick=()=>openVerify(r,'ta');
+      const tin=el('input');tin.inputMode='decimal';tin.value=(r.best/100).toFixed(2);tin.title='기록(초)';
+      const sv=el('button','b','저장');sv.onclick=()=>{const v=Math.round(parseFloat(tin.value)*100);if(!(v>=1500&&v<=60000)){admErr('뉴클레오솜 기록은 15초~600초 사이로 적어 주세요 (예: 20.69).');return;}
+        call('PATCH','/dna/ta/'+r.id,{best:v,t:{'.sv':'timestamp'}});};
+      t.append(el('span','','기록'),tin,el('span','','초'),sv);
       const bn=el('button','b '+(BAN[r.id]?'yel':'gray'),BAN[r.id]?'정지 해제':'일시정지');bn.onclick=()=>arm(bn,BAN[r.id]?'정말 해제?':'정말 정지?',async()=>{const on=!BAN[r.id];await call(on?'PUT':'DELETE','/dna/ban/'+r.id,on?{t:{'.sv':'timestamp'}}:undefined);await loadBan();});
       const del=el('button','b red','뉴클레오솜 모드 기록 삭제');del.onclick=()=>arm(del,'한 번 더 누르면 삭제',()=>call('DELETE','/dna/ta/'+r.id));
       t.append(vf,bn,del);row.appendChild(t);}
@@ -507,6 +524,32 @@ async function pwFind(){
       catch(e){b.disabled=false;b.textContent='다시 시도';st.textContent='실패: '+e.message;}};
     row.append(who,b);R.appendChild(row);}
 }
+/* 랭킹에 기록 직접 추가 (관리자) */
+function arModeUI(){const ta=$('arMode').value==='ta';$('arV').placeholder=ta?'기록(초)':'기록(쌍)';$('arT').style.display=ta?'none':'';}
+$('arMode').onchange=arModeUI;
+$('addBox').addEventListener('toggle',()=>{if($('addBox').open){$('arMode').value=RMODE;arModeUI();}});
+$('arId').addEventListener('input',async()=>{const id=$('arId').value.trim();if(!/^\d{5}$/.test(id))return;
+  try{const v=await (await fetch(DB+'/vo/players/'+id+'.json')).json();if($('arId').value.trim()!==id)return;
+    if(v&&v.name){$('arNm').value=v.name;$('arMsg').textContent='';}else $('arMsg').textContent='이 학번으로 만든 계정이 없어요. 이름을 직접 적어 주세요.';}catch(e){}});
+$('arBtn').onclick=async()=>{
+  const M=$('arMsg'),id=$('arId').value.trim(),nm=$('arNm').value.trim(),ch=$('arCh').value,ta=$('arMode').value==='ta',raw=$('arV').value.trim();
+  if(!/^\d{5}$/.test(id)){M.textContent='학번 다섯 자리를 적어 주세요.';return;}
+  if(!nm){M.textContent='이름을 적어 주세요.';return;}
+  let body,path;
+  if(ta){const v=Math.round(parseFloat(raw)*100);if(!(v>=1500&&v<=60000)){M.textContent='기록은 15초~600초 사이로 적어 주세요 (예: 20.69).';return;}
+    path='/dna/ta/'+id;body={name:nm,cls:id.slice(0,3),best:v,run:'admin',ch,t:{'.sv':'timestamp'}};}
+  else{const v=Math.floor(+raw);if(!(v>0&&v<=100000)){M.textContent='기록(쌍)은 1~100000 사이 숫자로 적어 주세요.';return;}
+    const ts=$('arT').value.trim();let pt=null;
+    if(ts){const m=ts.match(/^(\d+):(\d{1,2})$/);pt=m?(+m[1])*60+(+m[2]):+ts;if(!(pt>=0&&pt<=36000)||(m&&+m[2]>59)){M.textContent='시간은 분:초 (예: 4:01) 로 적거나 비워 주세요.';return;}}
+    const old=data[id]||{};path='/dna/players/'+id;body={name:nm,cls:id.slice(0,3),best:v,top:Math.max(v,old.top||0),bc:ch,pt,at:{'.sv':'timestamp'},t:{'.sv':'timestamp'}};}
+  const has=ta?taData[id]:(data[id]&&data[id].best>0),B=$('arBtn');
+  if(has&&!B.dataset.arm){B.dataset.arm=1;B.textContent='덮어쓰기?';M.textContent=`이미 ${ta?(taData[id].best/100).toFixed(2)+'초':data[id].best+'쌍'} 기록이 있어요. 한 번 더 누르면 덮어써요.`;
+    setTimeout(()=>{if(B.dataset.arm){delete B.dataset.arm;B.textContent='추가';}},4000);return;}
+  delete B.dataset.arm;B.textContent='추가';
+  await call('PATCH',path,body);
+  if($('admErr').textContent){M.textContent='추가하지 못했어요. 아래 빨간 글씨를 확인해 주세요.';return;}
+  M.textContent=`${id}${nm} ${ta?(body.best/100).toFixed(2)+'초':body.best+'쌍'} 기록을 ${ta?'뉴클레오솜':'게놈'} 모드 랭킹에 넣었어요.`;$('arV').value='';$('arT').value='';
+};
 $('pwFind').onclick=pwFind;$('pwQ').addEventListener('keydown',e=>{if(e.key==='Enter')pwFind();});
 $('pwBox').addEventListener('toggle',()=>{if($('pwBox').open)PWP=null;});   // 열 때마다 새로 불러와요
 </script>

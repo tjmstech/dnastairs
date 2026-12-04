@@ -471,7 +471,7 @@ function startGame(){
   if(ONLINE&&!ME){openLogin();return;}
   if(ONLINE&&ME&&clsOf(ME.id)!=='000'&&GATE[clsOf(ME.id)]===false){onGate();return;}
   if(!unlocked(charId))charId='poly';
-  if(MODE!=='ta')startRun();else{runId=null;runP=null;}   // 타임어택은 첫 입력 때 서버 시계를 켜요
+  if(MODE!=='ta')startRun();else{runId=null;runP=null;if(ME&&ME.exp-Date.now()<300000){ME.exp=0;token().catch(()=>{});}}   // 타임어택은 첫 입력 때 서버 시계를 켜요
   document.body.classList.toggle('ta',MODE==='ta');stepT=[];$('split').style.display='none';
   playT=0;tapIv=.3;lastStepC=-9;dodgeLeft=charId==='snuwolf'?1:0;dodgeFx=null;slowT=0;clearTimeout(skT);$('dodge').className=dodgeLeft?'on':'';$('dodge').querySelector('.rd').textContent='READY';$('dodgeTxt').style.opacity=0;
   seed=(Math.random()*4294967296)>>>0;stairRnd=rng32(seed);luckRnd=rng32(seed^0x51ED27);inBits=[];inT=[];gT=0;
@@ -589,7 +589,7 @@ async function loadTa(){
 function taZone(){   // 진행도 (결승 10쌍 전부터는 남은 쌍 수)
   const left=TA_N-score;$('zone').textContent=started&&left<=10&&left>0?`결승까지 ${left}쌍`:score+' / '+TA_N+'쌍';}
 /* 결승선 통과 연출: 시간이 멈추고 → GOAL! 글자 → 결승 아치에서 꽃가루 → 캐릭터가 두 번 폴짝 → 2.4초 뒤 결과 화면 */
-let finT=-1,confetti=[],taEndP=null;
+let finT=-1,confetti=[],taEndP=null;const TA_TOL=6000;   // 서버 시계(시작~결승 신호)와 게임 시계 차이를 6초까지 봐줘요 (서버 규칙과 같게)
 function goalMelody(){[[523,0],[659,110],[784,220],[1047,330],[784,520],[1047,640]].forEach(([f,d],i)=>setTimeout(()=>beep(f,i>=4?.22:.11,'square',.04,f*1.01),d));}
 function taFinish(){
   taEndP=runP?endRun():null;if(taEndP)taEndP.catch(()=>{});   // 결승선을 밟는 순간 서버 시계를 꺼요 (GOAL 연출 2.4초가 기록 시간에 섞이지 않게)
@@ -650,14 +650,14 @@ async function taRegister(){
   B.disabled=true;B.textContent='등록 중…';M.textContent='';
   try{
     const ok=await P.endP;if(!ok||!P.run)throw new Error('RUN');
-    await dbWrite('PUT','/dna/talogs/'+ME.id+'/'+P.run,P.log);
+    if(!P.logOk){await dbWrite('PUT','/dna/talogs/'+ME.id+'/'+P.run,P.log);P.logOk=true;}   // 입력 기록은 한 번만 (다시 등록할 때는 건너뛰어요)
     await dbWrite('PUT','/dna/ta/'+ME.id,{name:ME.rec.name,cls:clsOf(ME.id),best:P.cs,run:P.run,ch:P.ch,gh:P.gh,t:{'.sv':'timestamp'}});
     P.done=true;P.keep();B.textContent='등록 완료!';fanfare();
     let rk='';try{const all=await dbGet('/dna/ta')||{},ban=await dbGet('/dna/ban').catch(()=>null)||{};rk=1+Object.entries(all).filter(([id,r])=>r&&!ban[id]&&r.best<P.cs).length;}catch(e){}
     if(rk)taRank=rk;M.textContent=rk?`뉴클레오솜 모드 전교 ${rk}위에 올랐어요!`:'뉴클레오솜 모드 랭킹에 등록했어요!';
   }catch(e){const m=String(e&&e.message||e);
     if(m==='RUN'){B.textContent='등록할 수 없어요';M.textContent='게임 시작 기록이 서버에 남지 않아서 등록할 수 없어요.';}
-    else{B.disabled=false;B.textContent='다시 등록하기';M.textContent=/40[13]/.test(m)?'서버가 기록을 받지 않았어요. ('+((await why401(null).catch(()=>null))||m).replace(/<[^>]+>/g,' ')+')':'등록하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.';}}
+    else{B.disabled=false;B.textContent='다시 등록하기';M.textContent=/40[13]/.test(m)?'서버가 기록을 받지 않았어요. ('+((await why401({name:ME.rec.name,ta:P.cs,run:P.run}).catch(()=>null))||m).replace(/<[^>]+>/g,' ')+')':'등록하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.';}}
   renderMain();
 }
 const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -827,6 +827,14 @@ async function why401(b){
   if(cls!=='000'&&(await dbGet('/gate/dna/'+cls))!==true)return '우리 반 수업 시간이 끝나서 저장이 막혔어요.<small>(반 관리에서 '+cls.slice(0,1)+'학년 '+(+cls.slice(1))+'반이 닫혀 있어요)</small>';
   if(!(await dbGet('/dna/roster/'+id)))return 'DNA 계단 명단에 학번이 없어요. 선생님께 말씀드려 주세요.';
   if(b&&v.name!==b.name){ME.rec.name=v.name;return '랭킹 이름이 바뀌었어요. 다음 판부터는 저장돼요.';}
+  if(b&&b.ta){   // 뉴클레오솜 모드
+    const r=await dbGet('/dna/runs/'+b.run);
+    if(!r||!r.e)return '게임 끝 기록이 서버에 남지 않았어요. 인터넷이 잠깐 끊겼던 것 같아요.';
+    if(Date.now()-r.e>590000)return '게임이 끝나고 10분이 지나서 저장 시간이 지났어요.';
+    const sv=(r.e-r.s)/1000,gm=b.ta/100;
+    if(sv-gm>TA_TOL/1000)return `인터넷이 느려서 결승 신호가 늦게 도착했어요 · 게임 ${gm.toFixed(2)}초, 서버 ${sv.toFixed(2)}초`;
+    return null;
+  }
   if(b&&b.run!==undefined){
     if(!b.run)return '게임 시작 기록이 서버에 남지 않았어요. 인터넷이 잠깐 끊겼던 것 같아요.';
     const r=await dbGet('/dna/runs/'+b.run);
