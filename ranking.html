@@ -59,9 +59,11 @@ select.tab{appearance:none;-webkit-appearance:none}
 .panel input{font-size:15px;padding:6px 8px;border:2px solid #9aa3d8;margin:4px 4px 4px 0;max-width:100%}
 .b{border:2px solid #0b0f2a;padding:4px 10px;font-size:13px;font-weight:700;color:#fff;background:#5a6ad8;cursor:pointer;font-family:system-ui,sans-serif}
 .b.red{background:#e23a4a}.b.yel{background:#f0a000}.b.gray{background:#7d86a0}
-.tools{display:none;grid-column:1/-1;gap:6px;flex-wrap:wrap;align-items:center;font-family:system-ui,sans-serif;font-size:12px;color:#cfd3f0}
+.tools{display:none;grid-column:1/-1;gap:5px;flex-wrap:nowrap;align-items:center;font-family:system-ui,sans-serif;font-size:12px;color:#cfd3f0;overflow-x:auto;white-space:nowrap}.tools .b{flex:none;padding:4px 8px}.tools span{flex:none}.tools .gap{margin-left:6px}
 .admin .tools{display:flex}
-.tools input{width:80px;font-size:14px;padding:3px 6px;border:2px solid #0b0f2a}
+.tools input{width:64px;flex:none;font-size:14px;padding:3px 5px;border:2px solid #0b0f2a}.tools input.tm{width:56px}
+.admh{font-size:15px;margin-bottom:2px}
+@media(max-width:480px){.tools{gap:4px}.tools .b{padding:3px 5px;font-size:12px}.tools input{width:58px;font-size:13px;padding:2px 3px}.tools input.tm{width:46px}.tools .gap{margin-left:3px}}
 .err{color:#e23a4a;font-weight:700;min-height:1em;margin-top:6px}
 .roster{margin-top:10px;background:#f2f4ff;border:2px solid #cfd6fa;padding:8px 10px;font-size:13px}
 .roster summary{font-weight:900;cursor:pointer}
@@ -120,24 +122,18 @@ select.tab{appearance:none;-webkit-appearance:none}
       <div class="err" id="loginErr"></div>
     </div>
     <div class="panel" id="adminBar">
-      <div><b>관리자 모드</b> · 학생마다 버튼이 나와요.</div>
-      <div style="margin-top:4px;line-height:1.6">
-        <b>저장</b>: 랭킹 기록(쌍)과 시간을 직접 고쳐요. 시간은 분:초(예: 4:01)로 적고, 비워 두고 저장하면 시간 표시가 지워져요. 기록을 0으로 저장하면 랭킹에서 빠지고 해금은 그대로예요.<br>
-        <b>뉴클레오솜 모드 저장</b>: 뉴클레오솜 모드 탭에서는 학생마다 기록(초)을 직접 고칠 수 있어요(예: 20.69).<br>
-        <b>비번 초기화</b>: 오델로와 같은 계정이라 두 게임 비밀번호가 함께 초기화돼요. 기록은 그대로예요.<br>
-        <b>삭제</b>: 이 학생의 DNA 계단 기록과 해금을 모두 지워요(되돌릴 수 없어요).<br>
-        <b>일시정지</b>: 이 학생은 DNA 계단에 로그인·기록 저장을 못 하고, 공개 랭킹에서 빠져요. 기록과 해금은 그대로라 <b>정지 해제</b>를 누르면 돌아와요(오델로에는 영향 없음).<br>
-        <b>자동 입력 검사</b>: 모든 학생의 입력 기록을 다시 따라가서, 입력이 500번 넘는 판인데 들쭉날쭉이 0.02초보다 작고 0.06초보다 빠른 입력이 한 번도 없으면 <span class="sus">자동 입력 의심</span>을 붙여요.
-      </div>
-      <button class="b" id="susBtn" style="margin-top:8px">자동 입력 검사</button> <span id="susMsg" style="font-size:13px"></span><br>
-      <details class="roster pwt" id="pwBox">
-        <summary>학생 계정 찾기 · 비번 초기화</summary>
-        <div class="pwrow"><input id="pwQ" placeholder="학번 또는 이름 (예: 30101, 홍길동)"><button class="b" id="pwFind">찾기</button></div>
-        <div class="pwn">랭킹 기록이 없는 학생도 찾을 수 있어요. 오델로·DNA 계단·박테리아 러시가 같은 계정이라 한 번 초기화하면 세 게임 모두 새 비밀번호로 들어와요.</div>
-        <div id="pwRes"></div>
+      <div class="admh"><b>관리자 모드</b></div>
+      <details class="roster" id="helpBox">
+        <summary>버튼 설명</summary>
+        <div class="rnote" style="line-height:1.65">
+          <b>저장</b>: 기록을 직접 고쳐요. 게놈 모드는 쌍과 시간(분:초, 예: 4:01 · 비우면 시간 표시를 지워요), 뉴클레오솜 모드는 초(예: 20.69)로 적어요. 게놈 모드 기록을 0으로 저장하면 랭킹에서만 빠지고 해금은 그대로예요.<br>
+          <b>검증</b>: 그 판의 입력 기록을 다시 따라가서 기록이 맞는지 확인해요.<br>
+          <b>일시정지</b>: DNA 계단 로그인·기록 저장을 막고 공개 랭킹에서 빼요. 기록과 해금은 그대로라 <b>정지 해제</b>를 누르면 돌아와요(오델로에는 영향 없음).<br>
+          <b>삭제</b>: 게놈 모드 탭에서는 그 학생의 DNA 계단 기록과 해금을 모두, 뉴클레오솜 모드 탭에서는 뉴클레오솜 기록만 지워요(되돌릴 수 없어요).
+        </div>
       </details>
       <details class="roster pwt addf" id="addBox">
-        <summary>랭킹에 기록 직접 추가</summary>
+        <summary>기록 직접 추가</summary>
         <div class="pwn">서버 문제로 등록하지 못한 기록을 넣어 줄 때 써요. 학번을 적으면 이름은 계정에서 자동으로 채워져요. 이미 기록이 있는 학생이면 덮어써요.</div>
         <div class="pwrow"><select id="arMode"><option value="ta">뉴클레오솜 모드</option><option value="inf">게놈 모드</option></select>
           <select id="arCh"><option value="poly">중합효소</option><option value="frog">개구리</option><option value="sci">과학자</option><option value="snuppy">스너피</option><option value="dolly">돌리</option><option value="snuwolf">스널피</option></select></div>
@@ -145,16 +141,20 @@ select.tab{appearance:none;-webkit-appearance:none}
           <input id="arV" placeholder="기록(초)" inputmode="decimal"><input id="arT" placeholder="시간 분:초" style="display:none"><button class="b" id="arBtn">추가</button></div>
         <div id="arMsg"></div>
       </details>
-      <button class="b gray" id="logoutBtn" style="margin-top:8px">관리자 모드 끄기</button>
-      <div class="err" id="admErr"></div>
+      <details class="roster pwt" id="pwBox">
+        <summary>비밀번호 초기화</summary>
+        <div class="pwrow"><input id="pwQ" placeholder="학번 또는 이름 (예: 30101, 홍길동)"><button class="b" id="pwFind">찾기</button></div>
+        <div class="pwn">랭킹 기록이 없는 학생도 찾을 수 있어요. 오델로·DNA 계단·박테리아 러시 비밀번호가 함께 초기화돼요.</div>
+        <div id="pwRes"></div>
+      </details>
       <details class="roster" id="gateBox">
-        <summary>반 입장 관리 (수업 시간에만 로그인)</summary>
+        <summary>반 입장 관리</summary>
         <div class="rnote">열린 반 학생만 DNA 계단에 로그인할 수 있어요. 잠가도 이미 등록된 기록과 해금은 그대로예요. 게임에서 00000·00002 테스트 계정으로 로그인해도 같은 걸 바꿀 수 있어요.</div>
         <div class="rrow" id="gateList">펼치면 반 목록을 불러와요…</div>
         <div class="rmsg" id="gateMsg"></div>
       </details>
       <details class="roster">
-        <summary>DNA 계단 명단 관리</summary>
+        <summary>명단 관리</summary>
         <div class="rnote">이 명단은 <b>DNA 계단 전용</b>이에요. 여기에 올린 학번 + 이름으로만 DNA 계단에 로그인할 수 있어요. 카우런·오델로 명단은 바뀌지 않아요.<br>명단을 올리기 전에는 학생이 들어올 수 없어요. 미리 테스트하려면 아래 '학번 조회·수정'으로 00000 / test만 먼저 넣으세요.</div>
         <div class="rrow"><b>명단 파일 올리기</b><input type="file" id="rosFile" accept=".json,application/json"><button class="b red" id="rosUp">올리기</button></div>
         <div class="rnote">roster.json을 고르고 올리면 기존 명단을 통째로 바꿔요.</div>
@@ -162,6 +162,13 @@ select.tab{appearance:none;-webkit-appearance:none}
         <div class="rrow"><input id="rosName" placeholder="이름 (예: 홍길동)" style="width:120px"><button class="b" id="rosAdd">이 학번에 이름 추가</button><button class="b red" id="rosDel">이 학번 삭제</button></div>
         <div class="rmsg" id="rosMsg"></div>
       </details>
+      <details class="roster" id="susBox">
+        <summary>자동 입력 검사</summary>
+        <div class="rnote">모든 학생의 입력 기록을 다시 따라가서, 입력이 500번 넘는 판인데 들쭉날쭉이 0.02초보다 작고 0.06초보다 빠른 입력이 한 번도 없으면 <span class="sus">자동 입력 의심</span>을 붙여요.</div>
+        <div class="rrow"><button class="b" id="susBtn">검사하기</button><span id="susMsg" style="font-size:13px"></span></div>
+      </details>
+      <div class="err" id="admErr"></div>
+      <button class="b gray" id="logoutBtn" style="margin-top:12px">관리자 모드 끄기</button>
     </div>
   </div>
 </div>
@@ -265,10 +272,10 @@ function renderTa(){
       const tin=el('input');tin.inputMode='decimal';tin.value=(r.best/100).toFixed(2);tin.title='기록(초)';
       const sv=el('button','b','저장');sv.onclick=()=>{const v=Math.round(parseFloat(tin.value)*100);if(!(v>=1500&&v<=60000)){admErr('뉴클레오솜 기록은 15초~600초 사이로 적어 주세요 (예: 20.69).');return;}
         call('PATCH','/dna/ta/'+r.id,{best:v,t:{'.sv':'timestamp'}});};
-      t.append(el('span','','기록'),tin,el('span','','초'),sv);
+      t.append(tin,el('span','','초'),sv);
       const bn=el('button','b '+(BAN[r.id]?'yel':'gray'),BAN[r.id]?'정지 해제':'일시정지');bn.onclick=()=>arm(bn,BAN[r.id]?'정말 해제?':'정말 정지?',async()=>{const on=!BAN[r.id];await call(on?'PUT':'DELETE','/dna/ban/'+r.id,on?{t:{'.sv':'timestamp'}}:undefined);await loadBan();});
-      const del=el('button','b red','뉴클레오솜 모드 기록 삭제');del.onclick=()=>arm(del,'한 번 더 누르면 삭제',()=>call('DELETE','/dna/ta/'+r.id));
-      t.append(vf,bn,del);row.appendChild(t);}
+      const del=el('button','b red','삭제');del.onclick=()=>arm(del,'한 번 더 누르면 삭제',()=>call('DELETE','/dna/ta/'+r.id));
+      vf.classList.add('gap');t.append(vf,bn,del);row.appendChild(t);}
     L.appendChild(row);
   });
   admMoreBtn(L);
@@ -305,18 +312,15 @@ function tools(r){
   const t=el('div','tools');
   const inp=el('input');inp.type='number';inp.value=r.best||0;
   // 시간: '분:초'(예 4:01) 또는 초. 비우면 시간 표시를 지워요
-  const tin=el('input');tin.placeholder='시간 없음';tin.style.width='72px';tin.value=r.pt!=null?fmtT(r.pt):'';tin.title='분:초 (비우면 시간 지우기)';
+  const tin=el('input');tin.className='tm';tin.placeholder='분:초';tin.value=r.pt!=null?fmtT(r.pt):'';tin.title='분:초 (비우면 시간 지우기)';
   const sv=el('button','b','저장');sv.onclick=()=>{const v=Math.floor(+inp.value);if(!(v>=0&&v<=100000)){admErr('기록은 0~100000 사이 숫자예요.');return;}
     const ts=tin.value.trim();let pt=null;
     if(ts){const m=ts.match(/^(\d+):(\d{1,2})$/);pt=m?(+m[1])*60+(+m[2]):+ts;if(!(pt>=0&&pt<=36000)||(m&&+m[2]>59)){admErr('시간은 분:초 (예: 4:01) 로 적거나 비워 주세요.');return;}}
     call('PATCH','/dna/players/'+r.id,{best:v,top:Math.max(v,r.top||0),pt,t:{'.sv':'timestamp'}});};
-  const rs=el('button','b yel','비번 초기화');rs.onclick=()=>arm(rs,'정말 초기화?',async()=>{
-    try{const v=await (await fetch(DB+'/vo/players/'+r.id+'.json')).json();if(!v){admErr('계정을 찾을 수 없어요.');return;}
-      call('PATCH','/vo/players/'+r.id,{uid:'',gen:(v.gen||0)+1,cur:null});admErr('');}catch(e){admErr('인터넷 연결을 확인해 주세요.');}});
   const del=el('button','b red','삭제');del.onclick=()=>arm(del,'한 번 더 누르면 삭제',()=>call('DELETE','/dna/players/'+r.id));
   const vf=el('button','b','검증');vf.onclick=()=>openVerify(r);
   const bn=el('button','b '+(BAN[r.id]?'yel':'gray'),BAN[r.id]?'정지 해제':'일시정지');bn.onclick=()=>arm(bn,BAN[r.id]?'정말 해제?':'정말 정지?',async()=>{const on=!BAN[r.id];await call(on?'PUT':'DELETE','/dna/ban/'+r.id,on?{t:{'.sv':'timestamp'}}:undefined);await loadBan();});
-  const lb=el('span','','랭킹 기록');const lt=el('span','','시간');t.append(lb,inp,lt,tin,sv,rs,vf,bn,del);return t;
+  vf.classList.add('gap');t.append(inp,el('span','','쌍'),tin,sv,vf,bn,del);return t;
 }
 function arm(b,txt,fn){if(b.dataset.arm){delete b.dataset.arm;fn();}else{const o=b.textContent;b.dataset.arm=1;b.textContent=txt;setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent=o;}},3000);}}
 function admErr(t){$('admErr').textContent=t||'';}
